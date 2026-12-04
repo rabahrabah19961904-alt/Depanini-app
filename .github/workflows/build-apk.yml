@@ -27,7 +27,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          npx capacitor-assets generate --android
           npx cap add android
           npx cap sync android
           cd android
