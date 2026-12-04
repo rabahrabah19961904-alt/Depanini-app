@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Depanini</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #111827; color: #fff; text-align: center; }
+    .box { max-width: 420px; margin: 40px auto; background: #1f2937; padding: 20px; border-radius: 12px; }
+    input, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; font-size: 16px; }
+    button { background: #10b981; color: #fff; font-weight: bold; cursor: pointer; }
+    .btn-link { background: #3b82f6; display: block; text-decoration: none; margin-top: 14px; }
+    .note { text-align: right; margin-top: 15px; background: #111827; padding: 10px; border-radius: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Depanini - المساعدة المحلية</h2>
+    <p>احفظ ملاحظة أو رقم طوارئ محلياً على هاتفك:</p>
+    <input id="noteInput" type="text" placeholder="مثال: رقم ميكانيكي أو موقعي..." />
+    <button onclick="saveNote()">حفظ محلياً</button>
+    <div id="savedNotes" class="note"></div>
+    <a class="btn-link" href="https://depanini-live.rabahrabah19961904.workers.dev/">
+      <button type="button" style="background: transparent;">الدخول إلى خدمة Depanini المباشرة</button>
+    </a>
+  </div>
+  <script>
+    function renderNotes() {
+      const items = JSON.parse(localStorage.getItem('depanini_notes') || '[]');
+      document.getElementById('savedNotes').innerHTML = items.length
+        ? items.map(x => '• ' + x).join('<br>')
+        : 'لا توجد ملاحظات محفوظة بعد.';
+    }
+    function saveNote() {
+      const val = document.getElementById('noteInput').value.trim();
+      if (!val) return;
+      const items = JSON.parse(localStorage.getItem('depanini_notes') || '[]');
+      items.unshift(val);
+      localStorage.setItem('depanini_notes', JSON.stringify(items));
+      document.getElementById('noteInput').value = '';
+      renderNotes();
+    }
+    renderNotes();
+  </script>
+</body>
+</html>
