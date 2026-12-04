@@ -43,21 +43,20 @@ jobs:
             const p = 'app/build.gradle';
             let g = fs.readFileSync(p, 'utf8');
             if (!g.includes('signingConfigs')) {
+              const block = \`signingConfigs {
+        release {
+            storeFile file('depanini-release.jks')
+            storePassword System.getenv('STORE_PASSWORD')
+            keyAlias System.getenv('KEY_ALIAS')
+            keyPassword System.getenv('KEY_PASSWORD')
+        }
+    }
+    buildTypes {\`;
+              g = g.replace(/buildTypes\s*\{/, block);
               g = g.replace(
-                'buildTypes {',
-                \`signingConfigs {
-                  release {
-                    storeFile file('depanini-release.jks')
-                    storePassword System.getenv('STORE_PASSWORD')
-                    keyAlias System.getenv('KEY_ALIAS')
-                    keyPassword System.getenv('KEY_PASSWORD')
-                  }
-                }
-                buildTypes {\`
-              );
-              g = g.replace(
-                /release\s*\{/,
-                'release {\n            signingConfig signingConfigs.release'
+                /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+                \`\$1
+            signingConfig signingConfigs.release\`
               );
               fs.writeFileSync(p, g);
             }
