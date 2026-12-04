@@ -38,16 +38,32 @@ jobs:
             -storepass "$STORE_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
             -dname "CN=Depanini, OU=App, O=Depanini, L=Algiers, S=Algiers, C=DZ"
+          node -e "
+            const fs = require('fs');
+            const p = 'app/build.gradle';
+            let g = fs.readFileSync(p, 'utf8');
+            if (!g.includes('signingConfigs')) {
+              g = g.replace(
+                'buildTypes {',
+                \`signingConfigs {
+                  release {
+                    storeFile file('depanini-release.jks')
+                    storePassword System.getenv('STORE_PASSWORD')
+                    keyAlias System.getenv('KEY_ALIAS')
+                    keyPassword System.getenv('KEY_PASSWORD')
+                  }
+                }
+                buildTypes {\`
+              );
+              g = g.replace(
+                /release\s*\{/,
+                'release {\n            signingConfig signingConfigs.release'
+              );
+              fs.writeFileSync(p, g);
+            }
+          "
           ./gradlew assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file=depanini-release.jks \
-            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD" \
-            || (sleep 15 && ./gradlew assembleRelease --no-daemon --refresh-dependencies \
-            -Pandroid.injected.signing.store.file=depanini-release.jks \
-            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD")
+            || (sleep 15 && ./gradlew assembleRelease --no-daemon --refresh-dependencies)
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
