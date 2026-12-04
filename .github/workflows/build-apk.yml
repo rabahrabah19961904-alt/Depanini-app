@@ -14,11 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
 
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
+          cache: 'gradle'
 
       - name: Build Signed Capacitor Android Release APK
         env:
@@ -29,7 +31,19 @@ jobs:
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
           mkdir -p assets
-          cp icon.png assets/icon.png
+          ICON_SRC=""
+          for f in depanini.png depanini.jpg depanini.jpeg depanini.webp icon.png icon.jpg icon.jpeg icon.webp; do
+            if [ -f "$f" ]; then
+              ICON_SRC="$f"
+              break
+            fi
+          done
+          if [ -z "$ICON_SRC" ]; then
+            echo "Error: Could not find depanini image in repository root."
+            ls -la
+            exit 1
+          fi
+          cp "$ICON_SRC" assets/icon.png
           npx capacitor-assets generate --android
           npx cap add android
           npx cap sync android
@@ -42,11 +56,26 @@ jobs:
             -storepass "$STORE_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
             -dname "CN=Depanini, OU=App, O=Depanini, L=Algiers, S=Algiers, C=DZ"
-          ./gradlew assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
-            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+          SUCCESS=0
+          for i in 1 2 3 4; do
+            echo "Gradle assembleRelease attempt #$i..."
+            if ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+              -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"; then
+              SUCCESS=1
+              break
+            fi
+            echo "Attempt #$i failed, waiting before retry..."
+            sleep 25
+          done
+
+          if [ "$SUCCESS" -ne 1 ]; then
+            echo "All Gradle build attempts failed."
+            exit 1
+          fi
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
