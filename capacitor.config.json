@@ -1,0 +1,9 @@
+{
+  "appId": "com.depanini.app",
+  "appName": "Depanini",
+  "webDir": "www",
+  "server": {
+    "url": "https://depanini-live.rabahrabah19961904.workers.dev/",
+    "cleartext": false
+  }
+}
