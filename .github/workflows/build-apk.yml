@@ -28,21 +28,14 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
-          mkdir -p assets
-          ICON_SRC=""
-          for f in depanini.png depanini.jpg depanini.jpeg depanini.webp icon.png icon.jpg icon.jpeg icon.webp; do
-            if [ -f "$f" ]; then
-              ICON_SRC="$f"
-              break
-            fi
-          done
-          if [ -z "$ICON_SRC" ]; then
-            echo "Error: Could not find depanini image in repository root."
-            ls -la
-            exit 1
+          ICON_SRC=$(find . -maxdepth 1 -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \) | head -n 1)
+          if [ -n "$ICON_SRC" ]; then
+            mkdir -p assets
+            cp "$ICON_SRC" assets/icon.png
+            npx capacitor-assets generate --android
+          else
+            echo "No root image found yet; continuing build with existing assets."
           fi
-          cp "$ICON_SRC" assets/icon.png
-          npx capacitor-assets generate --android
           npx cap add android
           npx cap sync android
           cd android
